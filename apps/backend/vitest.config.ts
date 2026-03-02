@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
+import path from 'node:path';
 import swc from 'unplugin-swc';
-import path from 'path';
+import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [swc.vite()],
@@ -10,13 +10,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'dist/',
-        '**/*.config.*',
-        '**/*.d.ts',
-        'prisma/',
-      ],
+      exclude: ['node_modules/', 'dist/', '**/*.config.*', '**/*.d.ts', 'prisma/'],
     },
   },
   resolve: {
