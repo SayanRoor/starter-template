@@ -1,0 +1,28 @@
+{
+  "context7": {
+    "command": "npx",
+    "args": ["@context7/mcp-server"],
+    "description": "Доступ к актуальной документации библиотек и фреймворков"
+  },
+  "postgres": {
+    "disabled": true,
+    "description": "PostgreSQL используется через Prisma ORM в apps/backend/. Для работы с БД используй Prisma Client напрямую или команду /create-migration."
+  },
+  "playwright": {
+    "command": "npx",
+    "args": ["@playwright/mcp-server"],
+    "env": {
+      "HEADLESS": "false"
+    },
+    "description": "Автоматическое тестирование и отладка через браузер"
+  },
+  "stripe": {
+    "command": "npx",
+    "args": ["@stripe/mcp-server"],
+    "env": {
+      "STRIPE_SECRET_KEY": "${STRIPE_SECRET_KEY}"
+    },
+    "description": "Интеграция с платежной системой Stripe (опционально)",
+    "disabled": true
+  }
+}

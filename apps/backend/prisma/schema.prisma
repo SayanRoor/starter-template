@@ -1,0 +1,644 @@
+// Prisma Schema for PostgreSQL - Modern Universal CMS
+// Version: 2.0.0
+//
+// Features:
+// - WordPress-like roles (Super Admin, Administrator, Editor, Author, Contributor, Subscriber)
+// - Multi-tenancy support
+// - Custom Post Types (flexible content)
+// - Taxonomies (categories, tags, custom)
+// - Media Library
+// - Comments system
+// - Menus & Navigation
+// - Settings & Options
+// - Revisions
+// - Soft deletes
+// - Audit logging
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+// WordPress-like roles
+enum Role {
+  SUPER_ADMIN // Full access to everything (including multisite)
+  ADMIN // Full access to single site
+  EDITOR // Can publish and manage posts including others
+  AUTHOR // Can publish and manage own posts
+  CONTRIBUTOR // Can write and manage own posts but cannot publish
+  SUBSCRIBER // Can only manage profile and read
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  SCHEDULED
+  ARCHIVED
+  TRASH
+}
+
+enum PostType {
+  POST // Blog post / Article
+  PAGE // Static page
+  PRODUCT // E-commerce product
+  EVENT // Event
+  NEWS // News article
+  PORTFOLIO // Portfolio item
+  CUSTOM // Custom post type
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  SPAM
+  TRASH
+}
+
+enum TaxonomyType {
+  CATEGORY // Hierarchical (like categories)
+  TAG // Non-hierarchical (like tags)
+  CUSTOM // Custom taxonomy
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
+}
+
+enum MenuLocation {
+  PRIMARY
+  SECONDARY
+  FOOTER
+  SIDEBAR
+  CUSTOM
+}
+
+enum Provider {
+  EMAIL
+  GOOGLE
+  GITHUB
+  APPLE
+  FACEBOOK
+  TWITTER
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  API_KEY
+  INVITATION
+  AUTH_TOKEN
+}
+
+// ============================================
+// SITE & MULTI-TENANCY
+// ============================================
+
+// Site/Blog for multisite support
+model Site {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  domain      String?   @unique // Custom domain
+  description String?
+  logo        String? // Logo URL
+  favicon     String? // Favicon URL
+  isActive    Boolean   @default(true) @map("is_active")
+  isMain      Boolean   @default(false) @map("is_main") // Main site in network
+  language    String    @default("en")
+  timezone    String    @default("UTC")
+  metadata    Json? // Site-specific settings
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  users      UserSite[]
+  posts      Post[]
+  media      Media[]
+  taxonomies Taxonomy[]
+  menus      Menu[]
+  comments   Comment[]
+  settings   SiteSetting[]
+  plugins    PluginActivation[]
+
+  @@index([slug])
+  @@index([domain])
+  @@index([isActive])
+  @@map("sites")
+}
+
+// ============================================
+// USERS & AUTHENTICATION
+// ============================================
+
+// User model
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  username      String?   @unique
+  password      String? // Nullable for OAuth users
+  displayName   String?   @map("display_name")
+  firstName     String?   @map("first_name")
+  lastName      String?   @map("last_name")
+  avatar        String?
+  bio           String? // User description/biography
+  website       String?
+  locale        String    @default("en")
+  timezone      String    @default("UTC")
+  emailVerified Boolean   @default(false) @map("email_verified")
+  isActive      Boolean   @default(true) @map("is_active")
+  metadata      Json? // Additional user data
+  lastLoginAt   DateTime? @map("last_login_at")
+  lastLoginIp   String?   @map("last_login_ip")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  // Relations
+  sites      UserSite[]
+  sessions   Session[]
+  accounts   Account[]
+  tokens     Token[]
+  media      Media[]
+  posts      Post[]
+  comments   Comment[]
+  activities Activity[]
+
+  @@index([email])
+  @@index([username])
+  @@index([isActive])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+// User-Site relationship (for multisite)
+model UserSite {
+  id       String   @id @default(cuid())
+  role     Role     @default(SUBSCRIBER)
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  // Foreign keys
+  userId String @map("user_id")
+  siteId String @map("site_id")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, siteId])
+  @@index([userId])
+  @@index([siteId])
+  @@map("user_sites")
+}
+
+// OAuth Account linking
+model Account {
+  id           String    @id @default(cuid())
+  provider     Provider
+  providerId   String    @map("provider_id")
+  accessToken  String?   @map("access_token")
+  refreshToken String?   @map("refresh_token")
+  expiresAt    DateTime? @map("expires_at")
+  metadata     Json?
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Foreign keys
+  userId String @map("user_id")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+// Session model
+model Session {
+  id        String   @id
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// Tokens for various purposes
+model Token {
+  id        String    @id @default(cuid())
+  type      TokenType
+  token     String    @unique
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  metadata  Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  // Foreign keys
+  userId String? @map("user_id")
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([type, expiresAt])
+  @@map("tokens")
+}
+
+// ============================================
+// CONTENT (POSTS & PAGES)
+// ============================================
+
+// Main content model - supports custom post types
+model Post {
+  id             String     @id @default(cuid())
+  title          String
+  slug           String
+  content        String?    @db.Text
+  excerpt        String?    @db.Text // Short description
+  status         PostStatus @default(DRAFT)
+  type           PostType   @default(POST)
+  featuredImage  String?    @map("featured_image") // Featured image URL
+  authorId       String     @map("author_id")
+  siteId         String     @map("site_id")
+  parentId       String?    @map("parent_id") // For hierarchical content (pages)
+  menuOrder      Int        @default(0) @map("menu_order")
+  commentStatus  Boolean    @default(true) @map("comment_status")
+  commentCount   Int        @default(0) @map("comment_count")
+  viewCount      Int        @default(0) @map("view_count")
+  publishedAt    DateTime?  @map("published_at")
+  scheduledAt    DateTime?  @map("scheduled_at")
+  metadata       Json? // Custom fields
+  seoTitle       String?    @map("seo_title")
+  seoDescription String?    @map("seo_description")
+  seoKeywords    String?    @map("seo_keywords")
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+  deletedAt      DateTime?  @map("deleted_at")
+
+  // Relations
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  site      Site       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  parent    Post?      @relation("PostHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Post[]     @relation("PostHierarchy")
+  terms     PostTerm[]
+  comments  Comment[]
+  revisions Revision[]
+
+  @@unique([siteId, slug, type])
+  @@index([authorId])
+  @@index([siteId])
+  @@index([status])
+  @@index([type])
+  @@index([publishedAt])
+  @@index([createdAt])
+  @@map("posts")
+}
+
+// Post revisions for version control
+model Revision {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?  @db.Text
+  excerpt   String?  @db.Text
+  authorId  String   @map("author_id")
+  postId    String   @map("post_id")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([createdAt])
+  @@map("revisions")
+}
+
+// ============================================
+// TAXONOMIES (CATEGORIES, TAGS, CUSTOM)
+// ============================================
+
+// Taxonomy (category, tag, or custom)
+model Taxonomy {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String
+  type        TaxonomyType @default(CATEGORY)
+  description String?
+  parentId    String?      @map("parent_id") // For hierarchical taxonomies
+  siteId      String       @map("site_id")
+  sortOrder   Int          @default(0) @map("sort_order")
+  metadata    Json?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  deletedAt   DateTime?    @map("deleted_at")
+
+  // Relations
+  site     Site       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  parent   Taxonomy?  @relation("TaxonomyHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Taxonomy[] @relation("TaxonomyHierarchy")
+  posts    PostTerm[]
+
+  @@unique([siteId, slug, type])
+  @@index([siteId])
+  @@index([type])
+  @@index([parentId])
+  @@map("taxonomies")
+}
+
+// Post-Taxonomy relationship
+model PostTerm {
+  id         String   @id @default(cuid())
+  postId     String   @map("post_id")
+  taxonomyId String   @map("taxonomy_id")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  taxonomy Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, taxonomyId])
+  @@index([postId])
+  @@index([taxonomyId])
+  @@map("post_terms")
+}
+
+// ============================================
+// MEDIA LIBRARY
+// ============================================
+
+model Media {
+  id          String    @id @default(cuid())
+  title       String
+  filename    String // Original filename
+  filepath    String // S3 key / path
+  url         String // Public URL
+  mimetype    String
+  type        MediaType @default(OTHER)
+  size        Int // File size in bytes
+  width       Int? // For images/videos
+  height      Int? // For images/videos
+  alt         String? // Alt text
+  caption     String?
+  description String?
+  authorId    String    @map("author_id")
+  siteId      String    @map("site_id")
+  parentId    String?   @map("parent_id") // For image sizes/variants
+  metadata    Json?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  author   User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  site     Site    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  parent   Media?  @relation("MediaVariants", fields: [parentId], references: [id], onDelete: SetNull)
+  variants Media[] @relation("MediaVariants")
+
+  @@index([authorId])
+  @@index([siteId])
+  @@index([type])
+  @@index([createdAt])
+  @@map("media")
+}
+
+// ============================================
+// COMMENTS
+// ============================================
+
+model Comment {
+  id          String        @id @default(cuid())
+  content     String        @db.Text
+  authorName  String?       @map("author_name")
+  authorEmail String?       @map("author_email")
+  authorUrl   String?       @map("author_url")
+  authorIp    String?       @map("author_ip")
+  userAgent   String?       @map("user_agent")
+  status      CommentStatus @default(PENDING)
+  userId      String?       @map("user_id") // If logged in
+  postId      String        @map("post_id")
+  siteId      String        @map("site_id")
+  parentId    String?       @map("parent_id") // For threaded comments
+  karma       Int           @default(0)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  // Relations
+  user    User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  site    Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentThread", fields: [parentId], references: [id], onDelete: SetNull)
+  replies Comment[] @relation("CommentThread")
+
+  @@index([userId])
+  @@index([postId])
+  @@index([siteId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("comments")
+}
+
+// ============================================
+// MENUS & NAVIGATION
+// ============================================
+
+model Menu {
+  id        String        @id @default(cuid())
+  name      String
+  slug      String
+  location  MenuLocation?
+  siteId    String        @map("site_id")
+  metadata  Json?
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  site  Site       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  items MenuItem[]
+
+  @@unique([siteId, slug])
+  @@index([siteId])
+  @@index([location])
+  @@map("menus")
+}
+
+model MenuItem {
+  id        String   @id @default(cuid())
+  label     String
+  url       String?
+  target    String?  @default("_self")
+  cssClass  String?  @map("css_class")
+  sortOrder Int      @default(0) @map("sort_order")
+  menuId    String   @map("menu_id")
+  parentId  String?  @map("parent_id")
+  postId    String?  @map("post_id") // Link to post/page
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  menu     Menu       @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent   MenuItem?  @relation("MenuItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children MenuItem[] @relation("MenuItemHierarchy")
+
+  @@index([menuId])
+  @@index([parentId])
+  @@index([sortOrder])
+  @@map("menu_items")
+}
+
+// ============================================
+// SETTINGS & OPTIONS
+// ============================================
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String
+  value     Json
+  autoload  Boolean  @default(true) // Load on every request
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Foreign keys
+  siteId String @map("site_id")
+
+  // Relations
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, key])
+  @@index([siteId])
+  @@index([autoload])
+  @@map("site_settings")
+}
+
+// ============================================
+// PLUGINS & EXTENSIONS
+// ============================================
+
+model Plugin {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  version     String
+  description String?
+  author      String?
+  authorUrl   String?  @map("author_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  settings    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  activations PluginActivation[]
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("plugins")
+}
+
+model PluginActivation {
+  id       String  @id @default(cuid())
+  isActive Boolean @default(true) @map("is_active")
+  settings Json?
+  siteId   String  @map("site_id")
+  pluginId String  @map("plugin_id")
+
+  // Relations
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  plugin Plugin @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, pluginId])
+  @@map("plugin_activations")
+}
+
+// ============================================
+// ACTIVITY LOG
+// ============================================
+
+model Activity {
+  id        String   @id @default(cuid())
+  action    String // create, update, delete, login, logout, etc.
+  entity    String // Model name
+  entityId  String   @map("entity_id")
+  changes   Json? // Before/after values
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  metadata  Json?
+  userId    String?  @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entity, entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("activities")
+}
+
+// ============================================
+// WIDGETS (Sidebar elements)
+// ============================================
+
+model Widget {
+  id        String   @id @default(cuid())
+  title     String?
+  type      String // text, html, menu, recent_posts, etc.
+  content   Json? // Widget-specific content
+  sidebar   String // Sidebar identifier
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  settings  Json?
+  siteId    String   @map("site_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([siteId, sidebar])
+  @@index([sortOrder])
+  @@map("widgets")
+}
+
+// ============================================
+// REDIRECTS & SEO
+// ============================================
+
+model Redirect {
+  id         String   @id @default(cuid())
+  fromPath   String   @map("from_path")
+  toPath     String   @map("to_path")
+  statusCode Int      @default(301) // 301 or 302
+  isActive   Boolean  @default(true) @map("is_active")
+  hitCount   Int      @default(0) @map("hit_count")
+  siteId     String   @map("site_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([siteId, fromPath])
+  @@index([siteId])
+  @@index([fromPath])
+  @@map("redirects")
+}

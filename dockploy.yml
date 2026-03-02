@@ -1,0 +1,164 @@
+# Dockploy Configuration
+# https://dockploy.com/docs
+
+name: claudeproj
+version: '1.0'
+
+# Project configuration
+project:
+  id: ${DOCKPLOY_PROJECT_ID}
+  domain: ${DOCKPLOY_DOMAIN}
+
+# Services to deploy
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend API (NestJS)
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+      target: production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET}
+      CORS_ORIGINS: https://${DOCKPLOY_DOMAIN}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:4000/api/v1/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Frontend (Next.js)
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      target: production
+      args:
+        NEXT_PUBLIC_API_URL: https://api.${DOCKPLOY_DOMAIN}
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: https://api.${DOCKPLOY_DOMAIN}
+    depends_on:
+      - backend
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3000']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# Routing configuration
+routing:
+  # Frontend routes
+  - service: frontend
+    port: 3000
+    domain: ${DOCKPLOY_DOMAIN}
+    ssl: true
+    ssl_redirect: true
+    paths:
+      - path: /
+        strip_prefix: false
+
+  # Backend API routes
+  - service: backend
+    port: 4000
+    domain: api.${DOCKPLOY_DOMAIN}
+    ssl: true
+    ssl_redirect: true
+    paths:
+      - path: /api
+        strip_prefix: false
+
+# Volumes
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+# Deployment strategy
+deployment:
+  strategy: rolling
+  max_surge: 1
+  max_unavailable: 0
+
+# Auto-scaling (optional)
+scaling:
+  enabled: true
+  min_replicas: 1
+  max_replicas: 5
+  target_cpu_utilization: 70
+  target_memory_utilization: 80
+
+# Monitoring and health checks
+monitoring:
+  enabled: true
+  retention_days: 30
+
+# Backup configuration (for database)
+backup:
+  enabled: true
+  schedule: "0 2 * * *" # Daily at 2 AM
+  retention_days: 7
+  databases:
+    - postgres
+
+# Environment-specific overrides
+environments:
+  staging:
+    domain: staging.${DOCKPLOY_DOMAIN}
+    replicas: 1
+    scaling:
+      enabled: false
+
+  production:
+    domain: ${DOCKPLOY_DOMAIN}
+    replicas: 2
+    scaling:
+      enabled: true

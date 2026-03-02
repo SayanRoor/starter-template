@@ -1,0 +1,56 @@
+# Version control
+.git
+.gitignore
+
+# Dependencies (rebuilt in container)
+node_modules
+**/node_modules
+
+# Build artifacts
+.next
+**/dist
+**/.next
+
+# IDE / editor
+.vscode
+.idea
+*.swp
+*.swo
+
+# Environment files
+.env
+.env.*
+!.env.production.example
+
+# Docker files (no need to copy into build context)
+docker-compose*.yml
+Dockerfile*
+
+# Documentation
+docs
+*.md
+LICENSE
+
+# CI/CD
+.github
+
+# Claude Code
+.claude
+
+# Testing
+coverage
+**/coverage
+playwright-report
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Scripts (not needed in app images)
+scripts
+
+# Nginx (not needed in app images)
+nginx
+
+# Backups
+backups
