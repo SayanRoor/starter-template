@@ -1,8 +1,5 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(pnpm ls:*)",
-      "Bash(chmod +x:*)"
-    ]
+    "allow": ["Bash(pnpm ls:*)", "Bash(chmod +x:*)", "Bash(pnpm:*)", "Bash(git add:*)"]
   }
 }

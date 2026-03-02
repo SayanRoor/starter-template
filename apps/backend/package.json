@@ -2,6 +2,7 @@
   "name": "@app/backend",
   "version": "1.0.0",
   "private": true,
+  "types": "./src/exports.ts",
   "scripts": {
     "build": "nest build",
     "start": "nest start",

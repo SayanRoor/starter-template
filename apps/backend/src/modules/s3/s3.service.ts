@@ -1,13 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
-  S3Client,
-  PutObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Injectable, Logger } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
 
 export interface UploadResult {
   key: string;
@@ -24,16 +24,16 @@ export class S3Service {
   private readonly logger = new Logger(S3Service.name);
 
   constructor(private configService: ConfigService) {
-    this.bucket = this.configService.get<string>('AWS_S3_BUCKET');
-    this.region = this.configService.get<string>('AWS_REGION', 'us-east-1');
+    this.bucket = this.configService.getOrThrow<string>('AWS_S3_BUCKET');
+    this.region = this.configService.get<string>('AWS_REGION') ?? 'us-east-1';
 
     const endpoint = this.configService.get<string>('AWS_S3_ENDPOINT');
 
     this.s3Client = new S3Client({
       region: this.region,
       credentials: {
-        accessKeyId: this.configService.get<string>('AWS_ACCESS_KEY_ID'),
-        secretAccessKey: this.configService.get<string>('AWS_SECRET_ACCESS_KEY'),
+        accessKeyId: this.configService.getOrThrow<string>('AWS_ACCESS_KEY_ID'),
+        secretAccessKey: this.configService.getOrThrow<string>('AWS_SECRET_ACCESS_KEY'),
       },
       ...(endpoint && { endpoint }),
     });
@@ -44,10 +44,7 @@ export class S3Service {
   /**
    * Upload file to S3
    */
-  async uploadFile(
-    file: Express.Multer.File,
-    key?: string,
-  ): Promise<UploadResult> {
+  async uploadFile(file: Express.Multer.File, key?: string): Promise<UploadResult> {
     const fileKey = key || this.generateKey(file.originalname);
 
     try {
@@ -75,7 +72,7 @@ export class S3Service {
         etag: response.ETag,
       };
     } catch (error) {
-      this.logger.error(`Failed to upload file: ${error.message}`);
+      this.logger.error(`Failed to upload file: ${error instanceof Error ? error.message : error}`);
       throw error;
     }
   }
@@ -101,7 +98,7 @@ export class S3Service {
 
       this.logger.log(`File deleted successfully: ${key}`);
     } catch (error) {
-      this.logger.error(`Failed to delete file: ${error.message}`);
+      this.logger.error(`Failed to delete file: ${error instanceof Error ? error.message : error}`);
       throw error;
     }
   }
@@ -116,10 +113,7 @@ export class S3Service {
   /**
    * Get signed URL for private file access
    */
-  async getSignedUrl(
-    key: string,
-    expiresIn: number = 3600,
-  ): Promise<string> {
+  async getSignedUrl(key: string, expiresIn = 3600): Promise<string> {
     try {
       const command = new GetObjectCommand({
         Bucket: this.bucket,
@@ -130,7 +124,9 @@ export class S3Service {
 
       return url;
     } catch (error) {
-      this.logger.error(`Failed to generate signed URL: ${error.message}`);
+      this.logger.error(
+        `Failed to generate signed URL: ${error instanceof Error ? error.message : error}`
+      );
       throw error;
     }
   }
@@ -147,8 +143,8 @@ export class S3Service {
 
       await this.s3Client.send(command);
       return true;
-    } catch (error) {
-      if (error.name === 'NotFound') {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === 'NotFound') {
         return false;
       }
       throw error;
@@ -175,7 +171,9 @@ export class S3Service {
         etag: response.ETag,
       };
     } catch (error) {
-      this.logger.error(`Failed to get file metadata: ${error.message}`);
+      this.logger.error(
+        `Failed to get file metadata: ${error instanceof Error ? error.message : error}`
+      );
       throw error;
     }
   }
