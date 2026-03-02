@@ -36,7 +36,6 @@ function StatusDot({ status }: StatusDotProps) {
 }
 
 export function SystemStatus() {
-  // @ts-expect-error tRPC v10 + TanStack Query v5 peer dep mismatch — works at runtime
   const { data, isLoading, isError } = trpc.system.useQuery(undefined, {
     refetchInterval: 10_000,
     retry: 1,
