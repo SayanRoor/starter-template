@@ -101,9 +101,9 @@ export class MediaService {
     };
   }
 
-  async findById(id: string) {
-    const media = await this.prisma.media.findUnique({
-      where: { id },
+  async findById(id: string, siteId?: string) {
+    const media = await this.prisma.media.findFirst({
+      where: { id, deletedAt: null, ...(siteId && { siteId }) },
       include: {
         author: { select: { id: true, email: true, displayName: true } },
       },

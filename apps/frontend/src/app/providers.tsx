@@ -25,10 +25,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
       links: [
         httpBatchLink({
           url: `${process.env.NEXT_PUBLIC_API_URL}/trpc`,
-          headers() {
-            return {
-              // Add auth headers here
-            };
+          fetch(url, options) {
+            return fetch(url, { ...options, credentials: 'include' });
           },
         }),
       ],

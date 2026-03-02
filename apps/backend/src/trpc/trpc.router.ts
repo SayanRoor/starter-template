@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { TrpcService } from './trpc.service';
 import { PrismaService } from '../modules/prisma/prisma.service';
 import {
+  AuthService,
+  signUpSchema,
+  signInSchema,
+} from '../modules/auth/auth.service';
+import {
   PostService,
   CreatePostInput,
   UpdatePostInput,
@@ -58,6 +63,7 @@ export class TrpcRouter {
   constructor(
     private readonly trpc: TrpcService,
     private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
     private readonly postService: PostService,
     private readonly taxonomyService: TaxonomyService,
     private readonly mediaService: MediaService,
@@ -67,6 +73,54 @@ export class TrpcRouter {
     private readonly userManagementService: UserManagementService,
     private readonly siteService: SiteService,
   ) {}
+
+  // --- Auth ---
+
+  authRouter = this.trpc.router({
+    signUp: this.trpc.publicProcedure
+      .input(signUpSchema)
+      .mutation(async ({ input }) => {
+        const { user, sessionCookie } = await this.authService.signUp(input);
+        return {
+          user: { id: user.id, email: user.email, displayName: user.displayName },
+          sessionCookie: {
+            name: sessionCookie.name,
+            value: sessionCookie.value,
+            attributes: sessionCookie.attributes,
+          },
+        };
+      }),
+
+    signIn: this.trpc.publicProcedure
+      .input(signInSchema)
+      .mutation(async ({ input }) => {
+        const { user, sessionCookie } = await this.authService.signIn(input);
+        return {
+          user: { id: user.id, email: user.email, displayName: user.displayName },
+          sessionCookie: {
+            name: sessionCookie.name,
+            value: sessionCookie.value,
+            attributes: sessionCookie.attributes,
+          },
+        };
+      }),
+
+    signOut: this.trpc.protectedProcedure.mutation(async ({ ctx }) => {
+      await this.authService.invalidateSession(ctx.session.id);
+      const blankCookie = this.authService.createBlankSessionCookie();
+      return {
+        sessionCookie: {
+          name: blankCookie.name,
+          value: blankCookie.value,
+          attributes: blankCookie.attributes,
+        },
+      };
+    }),
+
+    me: this.trpc.protectedProcedure.query(async ({ ctx }) => {
+      return ctx.user;
+    }),
+  });
 
   // --- Health ---
 
@@ -117,16 +171,16 @@ export class TrpcRouter {
       }),
 
     getById: this.trpc.publicProcedure
-      .input(z.object({ id: z.string() }))
+      .input(z.object({ siteId: z.string(), id: z.string() }))
       .query(async ({ input }) => {
-        return this.postService.findById(input.id);
+        return this.postService.findById(input.id, input.siteId);
       }),
 
     update: this.trpc
       .requireCapability('post:edit_own')
       .input(UpdatePostInput.omit({ siteId: true }))
       .mutation(async ({ ctx, input }) => {
-        const post = await this.postService.findById(input.id);
+        const post = await this.postService.findById(input.id, ctx.siteId);
         this.postService.assertCanEdit(post, ctx.user.id, ctx.siteRole);
         return this.postService.update({ ...input, siteId: ctx.siteId }, ctx.user.id);
       }),
@@ -135,7 +189,7 @@ export class TrpcRouter {
       .requireCapability('post:publish')
       .input(z.object({ siteId: z.string(), id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const post = await this.postService.findById(input.id);
+        const post = await this.postService.findById(input.id, ctx.siteId);
         this.postService.assertCanEdit(post, ctx.user.id, ctx.siteRole);
         return this.postService.publish(input.id, ctx.user.id);
       }),
@@ -144,7 +198,7 @@ export class TrpcRouter {
       .requireCapability('post:delete_own')
       .input(z.object({ siteId: z.string(), id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        const post = await this.postService.findById(input.id);
+        const post = await this.postService.findById(input.id, ctx.siteId);
         this.postService.assertCanEdit(post, ctx.user.id, ctx.siteRole);
         return this.postService.softDelete(input.id, ctx.user.id);
       }),
@@ -185,7 +239,7 @@ export class TrpcRouter {
       .requireCapability('taxonomy:manage')
       .input(z.object({ siteId: z.string(), id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        return this.taxonomyService.softDelete(input.id, ctx.user.id);
+        return this.taxonomyService.softDelete(input.id, ctx.user.id, ctx.siteId);
       }),
 
     assignToPost: this.trpc
@@ -203,9 +257,9 @@ export class TrpcRouter {
       }),
 
     getPostTaxonomies: this.trpc.publicProcedure
-      .input(z.object({ postId: z.string() }))
+      .input(z.object({ siteId: z.string(), postId: z.string() }))
       .query(async ({ input }) => {
-        return this.taxonomyService.getPostTaxonomies(input.postId);
+        return this.taxonomyService.getPostTaxonomies(input.postId, input.siteId);
       }),
   });
 
@@ -220,9 +274,9 @@ export class TrpcRouter {
       }),
 
     getById: this.trpc.publicProcedure
-      .input(z.object({ id: z.string() }))
+      .input(z.object({ siteId: z.string(), id: z.string() }))
       .query(async ({ input }) => {
-        return this.mediaService.findById(input.id);
+        return this.mediaService.findById(input.id, input.siteId);
       }),
 
     update: this.trpc
@@ -274,13 +328,13 @@ export class TrpcRouter {
       .requireCapability('comment:moderate')
       .input(z.object({ siteId: z.string(), id: z.string() }))
       .mutation(async ({ ctx, input }) => {
-        return this.commentService.softDelete(input.id, ctx.user.id);
+        return this.commentService.softDelete(input.id, ctx.user.id, ctx.siteId);
       }),
 
     getThreaded: this.trpc.publicProcedure
-      .input(z.object({ postId: z.string() }))
+      .input(z.object({ siteId: z.string(), postId: z.string() }))
       .query(async ({ input }) => {
-        return this.commentService.getThreaded(input.postId);
+        return this.commentService.getThreaded(input.postId, input.siteId);
       }),
   });
 
@@ -471,6 +525,7 @@ export class TrpcRouter {
   appRouter = this.trpc.mergeRouters(
     this.healthRouter,
     this.trpc.router({
+      auth: this.authRouter,
       post: this.postRouter,
       taxonomy: this.taxonomyRouter,
       media: this.mediaRouter,

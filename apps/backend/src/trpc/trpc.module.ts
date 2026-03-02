@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TrpcService } from './trpc.service';
 import { TrpcRouter } from './trpc.router';
 import { PrismaModule } from '../modules/prisma/prisma.module';
+import { AuthModule } from '../modules/auth/auth.module';
 import { PostModule } from '../modules/post/post.module';
 import { TaxonomyModule } from '../modules/taxonomy/taxonomy.module';
 import { MediaModule } from '../modules/media/media.module';
@@ -14,6 +15,7 @@ import { SiteModule } from '../modules/site/site.module';
 @Module({
   imports: [
     PrismaModule,
+    AuthModule,
     PostModule,
     TaxonomyModule,
     MediaModule,

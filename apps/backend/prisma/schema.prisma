@@ -138,6 +138,7 @@ model Site {
   @@index([slug])
   @@index([domain])
   @@index([isActive])
+  @@index([deletedAt])
   @@map("sites")
 }
 
@@ -313,6 +314,7 @@ model Post {
   @@index([type])
   @@index([publishedAt])
   @@index([createdAt])
+  @@index([deletedAt])
   @@map("posts")
 }
 
@@ -364,6 +366,7 @@ model Taxonomy {
   @@index([siteId])
   @@index([type])
   @@index([parentId])
+  @@index([deletedAt])
   @@map("taxonomies")
 }
 
@@ -421,6 +424,7 @@ model Media {
   @@index([siteId])
   @@index([type])
   @@index([createdAt])
+  @@index([deletedAt])
   @@map("media")
 }
 
@@ -458,6 +462,7 @@ model Comment {
   @@index([siteId])
   @@index([status])
   @@index([createdAt])
+  @@index([deletedAt])
   @@map("comments")
 }
 

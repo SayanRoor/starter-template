@@ -43,8 +43,8 @@ export class CommentService {
     userAgent?: string,
   ) {
     // Verify post exists and comments are enabled
-    const post = await this.prisma.post.findUnique({
-      where: { id: input.postId },
+    const post = await this.prisma.post.findFirst({
+      where: { id: input.postId, siteId: input.siteId, deletedAt: null },
       select: { id: true, commentStatus: true, siteId: true },
     });
 
@@ -122,7 +122,9 @@ export class CommentService {
   }
 
   async moderate(input: z.infer<typeof ModerateCommentInput>, moderatorId: string) {
-    const comment = await this.prisma.comment.findUnique({ where: { id: input.id } });
+    const comment = await this.prisma.comment.findFirst({
+      where: { id: input.id, siteId: input.siteId, deletedAt: null },
+    });
     if (!comment) {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Comment not found' });
     }
@@ -143,8 +145,10 @@ export class CommentService {
     return updated;
   }
 
-  async softDelete(id: string, userId: string) {
-    const comment = await this.prisma.comment.findUnique({ where: { id } });
+  async softDelete(id: string, userId: string, siteId: string) {
+    const comment = await this.prisma.comment.findFirst({
+      where: { id, siteId, deletedAt: null },
+    });
     if (!comment) {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Comment not found' });
     }
@@ -165,9 +169,9 @@ export class CommentService {
     });
   }
 
-  async getThreaded(postId: string) {
+  async getThreaded(postId: string, siteId: string) {
     return this.prisma.comment.findMany({
-      where: { postId, status: CommentStatus.APPROVED },
+      where: { postId, siteId, status: CommentStatus.APPROVED, deletedAt: null },
       orderBy: { createdAt: 'asc' },
       include: {
         user: { select: { id: true, email: true, displayName: true } },

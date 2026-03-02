@@ -13,7 +13,7 @@ export const CreateTaxonomyInput = z.object({
   description: z.string().optional(),
   parentId: z.string().optional(),
   sortOrder: z.number().int().default(0),
-  metadata: z.any().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const UpdateTaxonomyInput = z.object({
@@ -23,7 +23,7 @@ export const UpdateTaxonomyInput = z.object({
   description: z.string().nullable().optional(),
   parentId: z.string().nullable().optional(),
   sortOrder: z.number().int().optional(),
-  metadata: z.any().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ListTaxonomiesInput = z.object({
@@ -99,7 +99,9 @@ export class TaxonomyService {
   }
 
   async update(input: z.infer<typeof UpdateTaxonomyInput>, userId: string) {
-    const existing = await this.prisma.taxonomy.findUnique({ where: { id: input.id } });
+    const existing = await this.prisma.taxonomy.findFirst({
+      where: { id: input.id, siteId: input.siteId, deletedAt: null },
+    });
     if (!existing) {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Taxonomy not found' });
     }
@@ -123,8 +125,10 @@ export class TaxonomyService {
     return updated;
   }
 
-  async softDelete(id: string, userId: string) {
-    const existing = await this.prisma.taxonomy.findUnique({ where: { id } });
+  async softDelete(id: string, userId: string, siteId: string) {
+    const existing = await this.prisma.taxonomy.findFirst({
+      where: { id, siteId, deletedAt: null },
+    });
     if (!existing) {
       throw new TRPCError({ code: 'NOT_FOUND', message: 'Taxonomy not found' });
     }
@@ -160,9 +164,12 @@ export class TaxonomyService {
     });
   }
 
-  async getPostTaxonomies(postId: string) {
+  async getPostTaxonomies(postId: string, siteId: string) {
     const terms = await this.prisma.postTerm.findMany({
-      where: { postId },
+      where: {
+        postId,
+        taxonomy: { siteId, deletedAt: null },
+      },
       include: { taxonomy: true },
     });
     return terms.map((t) => t.taxonomy);

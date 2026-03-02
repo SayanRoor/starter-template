@@ -19,7 +19,7 @@ export const CreatePostInput = z.object({
   seoTitle: z.string().optional(),
   seoDescription: z.string().optional(),
   seoKeywords: z.string().optional(),
-  metadata: z.any().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const UpdatePostInput = z.object({
@@ -36,7 +36,7 @@ export const UpdatePostInput = z.object({
   seoTitle: z.string().nullable().optional(),
   seoDescription: z.string().nullable().optional(),
   seoKeywords: z.string().nullable().optional(),
-  metadata: z.any().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ListPostsInput = z.object({
@@ -93,9 +93,9 @@ export class PostService {
     return post;
   }
 
-  async findById(id: string) {
-    const post = await this.prisma.post.findUnique({
-      where: { id },
+  async findById(id: string, siteId?: string) {
+    const post = await this.prisma.post.findFirst({
+      where: { id, deletedAt: null, ...(siteId && { siteId }) },
       include: {
         author: { select: { id: true, email: true, displayName: true } },
         terms: { include: { taxonomy: true } },

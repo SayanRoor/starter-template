@@ -1,4 +1,5 @@
 import { Injectable, Inject } from '@nestjs/common';
+import { TRPCError } from '@trpc/server';
 import { PrismaService } from '../prisma/prisma.service';
 import { hash, verify } from '@node-rs/bcrypt';
 import { z } from 'zod';
@@ -34,7 +35,10 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throw new Error('User with this email already exists');
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'User with this email already exists',
+      });
     }
 
     const passwordHash = await hash(data.password, 10);
@@ -59,13 +63,19 @@ export class AuthService {
     });
 
     if (!user || !user.password) {
-      throw new Error('Invalid email or password');
+      throw new TRPCError({
+        code: 'UNAUTHORIZED',
+        message: 'Invalid email or password',
+      });
     }
 
     const validPassword = await verify(data.password, user.password);
 
     if (!validPassword) {
-      throw new Error('Invalid email or password');
+      throw new TRPCError({
+        code: 'UNAUTHORIZED',
+        message: 'Invalid email or password',
+      });
     }
 
     const session = await this.lucia.createSession(user.id, {});
@@ -80,5 +90,9 @@ export class AuthService {
 
   async invalidateSession(sessionId: string) {
     await this.lucia.invalidateSession(sessionId);
+  }
+
+  createBlankSessionCookie() {
+    return this.lucia.createBlankSessionCookie();
   }
 }

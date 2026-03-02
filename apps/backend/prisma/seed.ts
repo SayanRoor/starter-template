@@ -54,7 +54,7 @@ async function main() {
   // Assign Super Admin role to admin user
   await prisma.userSite.upsert({
     where: {
-      id: `${admin.id}-${site.id}`,
+      userId_siteId: { userId: admin.id, siteId: site.id },
     },
     update: { role: Role.SUPER_ADMIN },
     create: {
@@ -88,7 +88,7 @@ async function main() {
 
   await prisma.userSite.upsert({
     where: {
-      id: `${editor.id}-${site.id}`,
+      userId_siteId: { userId: editor.id, siteId: site.id },
     },
     update: { role: Role.EDITOR },
     create: {
@@ -122,7 +122,7 @@ async function main() {
 
   await prisma.userSite.upsert({
     where: {
-      id: `${author.id}-${site.id}`,
+      userId_siteId: { userId: author.id, siteId: site.id },
     },
     update: { role: Role.AUTHOR },
     create: {
@@ -156,7 +156,7 @@ async function main() {
 
   await prisma.userSite.upsert({
     where: {
-      id: `${subscriber.id}-${site.id}`,
+      userId_siteId: { userId: subscriber.id, siteId: site.id },
     },
     update: { role: Role.SUBSCRIBER },
     create: {
