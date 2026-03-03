@@ -1,4 +1,5 @@
 import { SystemStatus } from '@/components/system-status';
+import Link from 'next/link';
 
 export default function Home() {
   return (
@@ -13,9 +14,21 @@ export default function Home() {
           >
             <h1 className="text-5xl md:text-6xl font-bold tracking-tight">NANO SUDO</h1>
           </a>
-          <p className="mt-3 text-muted-foreground">
-            Production-ready starter template
-          </p>
+          <p className="mt-3 text-muted-foreground">Production-ready starter template</p>
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <Link
+              href="/sign-in"
+              className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/sign-up"
+              className="rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
+            >
+              Sign Up
+            </Link>
+          </div>
         </div>
 
         <SystemStatus />
@@ -30,16 +43,12 @@ export default function Home() {
 
           <div className="rounded-lg border bg-card p-4 shadow-sm">
             <h2 className="text-sm font-semibold">NestJS</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Prisma, PostgreSQL, Lucia auth
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Prisma, PostgreSQL, Lucia auth</p>
           </div>
 
           <div className="rounded-lg border bg-card p-4 shadow-sm">
             <h2 className="text-sm font-semibold">Docker</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Multi-stage builds, nginx, compose
-            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Multi-stage builds, nginx, compose</p>
           </div>
 
           <div className="rounded-lg border bg-card p-4 shadow-sm">

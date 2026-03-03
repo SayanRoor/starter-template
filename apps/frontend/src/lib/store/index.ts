@@ -1,11 +1,11 @@
 import { create } from 'zustand';
-import { immer } from 'zustand/middleware/immer';
 import { devtools } from 'zustand/middleware';
+import { immer } from 'zustand/middleware/immer';
 
 interface User {
   id: string;
   email: string;
-  name: string | null;
+  displayName: string | null;
 }
 
 interface AuthState {
