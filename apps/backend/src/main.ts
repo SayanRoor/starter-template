@@ -1,11 +1,14 @@
-import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import helmet from 'helmet';
+import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { validateEnv } from './env';
 
 async function bootstrap() {
+  const env = validateEnv();
+
   const app = await NestFactory.create(AppModule);
 
   // Security
@@ -14,7 +17,7 @@ async function bootstrap() {
 
   // CORS
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000'],
+    origin: env.CORS_ORIGINS.split(','),
     credentials: true,
   });
 
@@ -27,14 +30,14 @@ async function bootstrap() {
       transformOptions: {
         enableImplicitConversion: true,
       },
-    }),
+    })
   );
 
   // API prefix
   app.setGlobalPrefix('api/v1');
 
   // Swagger documentation
-  if (process.env.NODE_ENV !== 'production') {
+  if (env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('API Documentation')
       .setDescription('Claude Project API documentation')
@@ -49,11 +52,12 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  const port = process.env.PORT || 4000;
-  await app.listen(port);
+  await app.listen(env.PORT);
 
-  console.log(`🚀 Application is running on: http://localhost:${port}`);
-  console.log(`📚 API Documentation: http://localhost:${port}/api/docs`);
+  console.log(`Application is running on: http://localhost:${env.PORT}`);
+  if (env.NODE_ENV !== 'production') {
+    console.log(`API Documentation: http://localhost:${env.PORT}/api/docs`);
+  }
 }
 
 bootstrap();

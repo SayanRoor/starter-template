@@ -1,12 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { initTRPC, TRPCError } from '@trpc/server';
+import type { Role } from '@prisma/client';
+import { TRPCError, initTRPC } from '@trpc/server';
 import { z } from 'zod';
-import { Role } from '@prisma/client';
-import { PrismaService } from '../modules/prisma/prisma.service';
-import {
-  PermissionService,
-  type Capability,
-} from '../modules/permissions/permissions.service';
+import type { Capability, PermissionService } from '../modules/permissions/permissions.service';
+import type { PrismaService } from '../modules/prisma/prisma.service';
 
 export interface Context {
   prisma: PrismaService;
@@ -33,7 +30,21 @@ export interface SiteContext {
 
 @Injectable()
 export class TrpcService {
-  trpc = initTRPC.context<Context>().create();
+  trpc = initTRPC.context<Context>().create({
+    errorFormatter({ shape, error }) {
+      return {
+        ...shape,
+        data: {
+          ...shape.data,
+          // Only include Zod validation details; hide internal stack traces
+          zodError:
+            error.code === 'BAD_REQUEST' && error.cause instanceof z.ZodError
+              ? error.cause.flatten()
+              : null,
+        },
+      };
+    },
+  });
   procedure = this.trpc.procedure;
   router = this.trpc.router;
   mergeRouters = this.trpc.mergeRouters;
