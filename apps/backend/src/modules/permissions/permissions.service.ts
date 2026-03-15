@@ -1,46 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import type { Role } from '@prisma/client';
 import { TRPCError } from '@trpc/server';
-import { PrismaService } from '../prisma/prisma.service';
+import type { PrismaService } from '../prisma/prisma.service';
 
 export type Capability =
-  | 'post:create'
-  | 'post:edit_own'
-  | 'post:edit_any'
-  | 'post:delete_own'
-  | 'post:delete_any'
-  | 'post:publish'
-  | 'page:manage'
-  | 'taxonomy:manage'
-  | 'media:upload'
-  | 'media:manage_own'
-  | 'media:manage_any'
-  | 'comment:create'
-  | 'comment:moderate'
-  | 'menu:manage'
   | 'settings:manage'
   | 'user:manage'
   | 'user:manage_admins'
   | 'site:manage'
   | 'site:manage_all'
   | 'activity:view';
+// Add your domain-specific capabilities here
 
 const ROLE_CAPABILITIES: Record<Role, ReadonlySet<Capability>> = {
   SUPER_ADMIN: new Set<Capability>([
-    'post:create',
-    'post:edit_own',
-    'post:edit_any',
-    'post:delete_own',
-    'post:delete_any',
-    'post:publish',
-    'page:manage',
-    'taxonomy:manage',
-    'media:upload',
-    'media:manage_own',
-    'media:manage_any',
-    'comment:create',
-    'comment:moderate',
-    'menu:manage',
     'settings:manage',
     'user:manage',
     'user:manage_admins',
@@ -48,59 +21,11 @@ const ROLE_CAPABILITIES: Record<Role, ReadonlySet<Capability>> = {
     'site:manage_all',
     'activity:view',
   ]),
-  ADMIN: new Set<Capability>([
-    'post:create',
-    'post:edit_own',
-    'post:edit_any',
-    'post:delete_own',
-    'post:delete_any',
-    'post:publish',
-    'page:manage',
-    'taxonomy:manage',
-    'media:upload',
-    'media:manage_own',
-    'media:manage_any',
-    'comment:create',
-    'comment:moderate',
-    'menu:manage',
-    'settings:manage',
-    'user:manage',
-    'site:manage',
-    'activity:view',
-  ]),
-  EDITOR: new Set<Capability>([
-    'post:create',
-    'post:edit_own',
-    'post:edit_any',
-    'post:delete_own',
-    'post:delete_any',
-    'post:publish',
-    'page:manage',
-    'taxonomy:manage',
-    'media:upload',
-    'media:manage_own',
-    'media:manage_any',
-    'comment:create',
-    'comment:moderate',
-    'activity:view',
-  ]),
-  AUTHOR: new Set<Capability>([
-    'post:create',
-    'post:edit_own',
-    'post:delete_own',
-    'post:publish',
-    'media:upload',
-    'media:manage_own',
-    'comment:create',
-  ]),
-  CONTRIBUTOR: new Set<Capability>([
-    'post:create',
-    'post:edit_own',
-    'media:upload',
-    'media:manage_own',
-    'comment:create',
-  ]),
-  SUBSCRIBER: new Set<Capability>(['comment:create']),
+  ADMIN: new Set<Capability>(['settings:manage', 'user:manage', 'site:manage', 'activity:view']),
+  EDITOR: new Set<Capability>(['activity:view']),
+  AUTHOR: new Set<Capability>([]),
+  CONTRIBUTOR: new Set<Capability>([]),
+  SUBSCRIBER: new Set<Capability>([]),
 };
 
 @Injectable()
@@ -118,11 +43,7 @@ export class PermissionService {
     return userSite?.role ?? null;
   }
 
-  async requireCapability(
-    userId: string,
-    siteId: string,
-    capability: Capability,
-  ): Promise<Role> {
+  async requireCapability(userId: string, siteId: string, capability: Capability): Promise<Role> {
     const role = await this.getUserSiteRole(userId, siteId);
 
     if (!role) {

@@ -8,14 +8,4 @@
 declare namespace Express {
   // biome-ignore lint/suspicious/noEmptyInterface: stub for type-check
   interface Request {}
-  namespace Multer {
-    interface File {
-      fieldname: string;
-      originalname: string;
-      encoding: string;
-      mimetype: string;
-      size: number;
-      buffer: Buffer;
-    }
-  }
 }

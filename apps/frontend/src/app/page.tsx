@@ -6,15 +6,8 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center justify-center p-8 md:p-24">
       <div className="z-10 w-full max-w-2xl">
         <div className="mb-10 text-center">
-          <a
-            href="https://nanosudo.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block transition-opacity hover:opacity-80"
-          >
-            <h1 className="text-5xl md:text-6xl font-bold tracking-tight">NANO SUDO</h1>
-          </a>
-          <p className="mt-3 text-muted-foreground">Production-ready starter template</p>
+          <h1 className="text-5xl md:text-6xl font-bold tracking-tight">Starter Template</h1>
+          <p className="mt-3 text-muted-foreground">Production-ready multitenancy starter</p>
           <div className="mt-4 flex items-center justify-center gap-3">
             <Link
               href="/sign-in"
@@ -57,18 +50,6 @@ export default function Home() {
               End-to-end type safety, TanStack Query
             </p>
           </div>
-        </div>
-
-        <div className="mt-10 text-center text-sm text-muted-foreground">
-          Built by{' '}
-          <a
-            href="https://nanosudo.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium underline underline-offset-4 hover:text-foreground"
-          >
-            NANO SUDO
-          </a>
         </div>
       </div>
     </main>

@@ -20,20 +20,6 @@ describe('PermissionService', () => {
 
     it('SUPER_ADMIN has all capabilities', () => {
       const allCaps: Capability[] = [
-        'post:create',
-        'post:edit_own',
-        'post:edit_any',
-        'post:delete_own',
-        'post:delete_any',
-        'post:publish',
-        'page:manage',
-        'taxonomy:manage',
-        'media:upload',
-        'media:manage_own',
-        'media:manage_any',
-        'comment:create',
-        'comment:moderate',
-        'menu:manage',
         'settings:manage',
         'user:manage',
         'user:manage_admins',
@@ -52,46 +38,22 @@ describe('PermissionService', () => {
       expect(svc.hasCapability(Role.ADMIN, 'site:manage_all')).toBe(false);
     });
 
-    it('ADMIN has all other capabilities', () => {
-      expect(svc.hasCapability(Role.ADMIN, 'post:create')).toBe(true);
+    it('ADMIN has settings, user, and site management', () => {
       expect(svc.hasCapability(Role.ADMIN, 'settings:manage')).toBe(true);
       expect(svc.hasCapability(Role.ADMIN, 'user:manage')).toBe(true);
       expect(svc.hasCapability(Role.ADMIN, 'site:manage')).toBe(true);
     });
 
-    it('EDITOR cannot manage menus, settings, users, or sites', () => {
-      expect(svc.hasCapability(Role.EDITOR, 'menu:manage')).toBe(false);
+    it('EDITOR can only view activity', () => {
+      expect(svc.hasCapability(Role.EDITOR, 'activity:view')).toBe(true);
       expect(svc.hasCapability(Role.EDITOR, 'settings:manage')).toBe(false);
       expect(svc.hasCapability(Role.EDITOR, 'user:manage')).toBe(false);
       expect(svc.hasCapability(Role.EDITOR, 'site:manage')).toBe(false);
     });
 
-    it('EDITOR can moderate comments and manage all content', () => {
-      expect(svc.hasCapability(Role.EDITOR, 'post:edit_any')).toBe(true);
-      expect(svc.hasCapability(Role.EDITOR, 'post:delete_any')).toBe(true);
-      expect(svc.hasCapability(Role.EDITOR, 'comment:moderate')).toBe(true);
-      expect(svc.hasCapability(Role.EDITOR, 'taxonomy:manage')).toBe(true);
-    });
-
-    it('AUTHOR can publish own posts but not edit others', () => {
-      expect(svc.hasCapability(Role.AUTHOR, 'post:create')).toBe(true);
-      expect(svc.hasCapability(Role.AUTHOR, 'post:edit_own')).toBe(true);
-      expect(svc.hasCapability(Role.AUTHOR, 'post:publish')).toBe(true);
-      expect(svc.hasCapability(Role.AUTHOR, 'post:edit_any')).toBe(false);
-      expect(svc.hasCapability(Role.AUTHOR, 'post:delete_any')).toBe(false);
-    });
-
-    it('CONTRIBUTOR can create and edit own posts but not publish', () => {
-      expect(svc.hasCapability(Role.CONTRIBUTOR, 'post:create')).toBe(true);
-      expect(svc.hasCapability(Role.CONTRIBUTOR, 'post:edit_own')).toBe(true);
-      expect(svc.hasCapability(Role.CONTRIBUTOR, 'post:publish')).toBe(false);
-      expect(svc.hasCapability(Role.CONTRIBUTOR, 'post:delete_own')).toBe(false);
-    });
-
-    it('SUBSCRIBER can only comment', () => {
-      expect(svc.hasCapability(Role.SUBSCRIBER, 'comment:create')).toBe(true);
-      expect(svc.hasCapability(Role.SUBSCRIBER, 'post:create')).toBe(false);
-      expect(svc.hasCapability(Role.SUBSCRIBER, 'media:upload')).toBe(false);
+    it('SUBSCRIBER has no capabilities', () => {
+      expect(svc.hasCapability(Role.SUBSCRIBER, 'settings:manage')).toBe(false);
+      expect(svc.hasCapability(Role.SUBSCRIBER, 'activity:view')).toBe(false);
     });
   });
 
@@ -120,21 +82,23 @@ describe('PermissionService', () => {
   describe('requireCapability', () => {
     it('returns role when user has required capability', async () => {
       const svc = createService();
-      mockPrisma.userSite.findUnique.mockResolvedValue({ role: Role.EDITOR });
+      mockPrisma.userSite.findUnique.mockResolvedValue({ role: Role.ADMIN });
 
-      const role = await svc.requireCapability('user-1', 'site-1', 'post:create');
-      expect(role).toBe(Role.EDITOR);
+      const role = await svc.requireCapability('user-1', 'site-1', 'settings:manage');
+      expect(role).toBe(Role.ADMIN);
     });
 
     it('throws FORBIDDEN when user has no site access', async () => {
       const svc = createService();
       mockPrisma.userSite.findUnique.mockResolvedValue(null);
 
-      await expect(svc.requireCapability('user-1', 'site-1', 'post:create')).rejects.toThrow(
+      await expect(svc.requireCapability('user-1', 'site-1', 'settings:manage')).rejects.toThrow(
         TRPCError
       );
 
-      await expect(svc.requireCapability('user-1', 'site-1', 'post:create')).rejects.toMatchObject({
+      await expect(
+        svc.requireCapability('user-1', 'site-1', 'settings:manage')
+      ).rejects.toMatchObject({
         code: 'FORBIDDEN',
       });
     });
@@ -143,9 +107,11 @@ describe('PermissionService', () => {
       const svc = createService();
       mockPrisma.userSite.findUnique.mockResolvedValue({ role: Role.SUBSCRIBER });
 
-      await expect(svc.requireCapability('user-1', 'site-1', 'post:create')).rejects.toMatchObject({
+      await expect(
+        svc.requireCapability('user-1', 'site-1', 'settings:manage')
+      ).rejects.toMatchObject({
         code: 'FORBIDDEN',
-        message: 'Missing capability: post:create',
+        message: 'Missing capability: settings:manage',
       });
     });
   });

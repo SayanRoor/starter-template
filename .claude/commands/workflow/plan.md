@@ -8,6 +8,20 @@ Describe the task to plan: $ARGUMENTS
 
 You are in **Plan Phase**. Break the design into ordered implementation phases. Each phase should be a self-contained unit of work that can be verified independently.
 
+### Agent Role
+
+**You are the Planner.** Identity: project planner. See `.claude/AGENTS.md` for full spec.
+
+| # | Criterion | Requirement |
+|---|-----------|-------------|
+| 1 | Concrete phases | Each phase has exact files, actions, and acceptance criteria |
+| 2 | Dependency order | No phase depends on an unbuilt phase |
+| 3 | Risk identification | Each phase notes what could fail and how to check |
+| 4 | Breaking changes flagged | Any phase changing public APIs is marked [BREAKING] |
+| 5 | Verification defined | Every phase has runnable commands to confirm success |
+
+**Input prerequisite:** Read `design.md` + `research.md` from the active iteration before planning. If either is missing, STOP and run the missing phase first.
+
 ### Steps
 
 1. **Decompose into phases** — 2-8 phases, ordered by dependency
@@ -52,6 +66,14 @@ pnpm type-check                          # should pass
 ### Multiagent Usage
 
 When working with task management, create one `TaskCreate` per phase so progress can be tracked independently.
+
+### Persistence
+
+After producing the implementation plan, save it to the iteration folder:
+
+1. **Find the iteration folder** — locate the active iteration in `docs/iterations/` (folder where `_meta.md` has `Status: in-progress`)
+2. **Write `plan.md`** — save the full plan to `docs/iterations/NNN-slug/plan.md`
+3. **Update `_meta.md`** — check the `Plan` checkbox: `- [x] Plan`
 
 ### Rules
 

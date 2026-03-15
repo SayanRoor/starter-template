@@ -1,13 +1,13 @@
+import { Providers } from '@/app/providers';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import { Providers } from '@/app/providers';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'NANO SUDO — Starter Template',
-  description: 'Production-ready monorepo starter with Next.js, NestJS, Docker, and tRPC',
+  title: 'Starter Template',
+  description: 'Production-ready multitenancy monorepo with Next.js, NestJS, Docker, and tRPC',
 };
 
 export default function RootLayout({

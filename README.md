@@ -1,8 +1,6 @@
-# NANO SUDO — Starter Template
+# Multitenancy Starter Template
 
-Production-ready full-stack monorepo with Next.js 14, NestJS, tRPC, and Prisma.
-
-Built by [NANO SUDO](https://nanosudo.com).
+Production-ready full-stack monorepo with Next.js 14, NestJS, tRPC, and Prisma. Includes auth, RBAC, multitenancy, file storage, and audit logging out of the box — add your domain models on top.
 
 ## Tech Stack
 
@@ -33,7 +31,6 @@ Built by [NANO SUDO](https://nanosudo.com).
 ## Project Structure
 
 ```
-claudeproj/
 ├── apps/
 │   ├── frontend/          # Next.js 14 application
 │   │   ├── src/
@@ -51,13 +48,26 @@ claudeproj/
 │       └── package.json
 │
 ├── packages/
-│   └── shared/           # Shared types, constants, utils
+│   ├── shared/           # Shared types, constants, utils
+│   ├── ui/               # Shared UI components
+│   └── config/           # Shared configs (Biome, Tailwind, TypeScript)
 │
 ├── nginx/                # Nginx reverse proxy config
 ├── docs/                 # Documentation
 ├── biome.json           # Linter/Formatter config
 └── docker-compose.yml   # Development environment
 ```
+
+## What's Included
+
+- **Auth**: Sign up, sign in, sign out, session management (Lucia v3)
+- **Multitenancy**: Site model, user-site roles, tenant-scoped queries
+- **RBAC**: 6 roles (Super Admin to Subscriber), capability-based permissions
+- **Settings**: Key-value settings per site
+- **User Management**: Assign roles, list site users
+- **Activity Log**: Audit trail for all operations
+- **File Storage**: S3 service (MinIO in dev, S3/R2 in prod)
+- **Health Checks**: API and database connectivity
 
 ## Quick Start
 
@@ -207,7 +217,3 @@ See [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) for detailed deployment instructi
 ## License
 
 MIT
-
----
-
-Built by [NANO SUDO](https://nanosudo.com)

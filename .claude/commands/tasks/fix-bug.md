@@ -8,6 +8,38 @@ Describe the bug: $ARGUMENTS
 
 Compressed 4-phase workflow for fixing bugs. Each phase must complete before the next begins.
 
+### Agent Roles
+
+| Phase | Agent | Reads | Writes |
+|-------|-------|-------|--------|
+| 1. Reproduce & Research | Research Analyst | source files, CLAUDE.md | `research.md` |
+| 2. Write Failing Test | Builder | `research.md` | test file |
+| 3. Fix | Builder | `research.md`, test file | source fix |
+| 4. Verify | Builder | all changes | `implementation-log.md` |
+
+**Note:** Bug fixes skip Design Architect and Planner — the Research Analyst hands off directly to the Builder.
+
+See `.claude/AGENTS.md` for full agent specifications.
+
+---
+
+### Iteration Setup
+
+Before starting any phase, create a persistent iteration folder:
+
+1. **Scan for next number** — read `docs/iterations/`, find the highest `NNN-*` folder prefix, increment by 1 (start at `001` if none exist)
+2. **Generate slug** — `fix-` prefix + kebab-case from `$ARGUMENTS`, max 50 characters (e.g., `002-fix-login-redirect-loop`)
+3. **Create folder** — `docs/iterations/NNN-slug/`
+4. **Create `_meta.md`** — copy from `docs/iterations/_templates/meta-template.md`, fill in:
+   - Type: `bugfix`
+   - Status: `in-progress`
+   - Started: today's date
+   - Description: `$ARGUMENTS`
+   - Phase checklist: only `Research` and `Implementation` apply (remove Design and Plan checkboxes)
+5. **Update `_index.md`** — add a new row at the top of the table in `docs/iterations/_index.md`
+
+**Note:** Bug fixes skip Design and Plan phases — only `research.md` and `implementation-log.md` are produced.
+
 ---
 
 ### Phase 1: Reproduce & Research
@@ -28,6 +60,8 @@ Trigger: [exact condition that causes the bug]
 ```
 
 **Rule:** Do NOT fix anything yet. Understand first.
+
+> **Handoff:** Research Analyst writes `research.md` with root cause and trigger. Builder reads it before writing the failing test.
 
 ---
 
@@ -98,3 +132,14 @@ Fix: [what changed]
 ```
 
 **Rule:** ALL checks must pass. If any fails, fix before completing.
+
+---
+
+### Completion
+
+After all checks pass:
+
+1. **Save research** — write the bug report (root cause, trigger) to `docs/iterations/NNN-slug/research.md`
+2. **Save implementation** — write the fix summary to `docs/iterations/NNN-slug/implementation-log.md`
+3. **Update `_meta.md`** — set `Status: completed`, fill in `Completed: YYYY-MM-DD`, check all applicable boxes
+4. **Update `_index.md`** — change the row's status to `completed` and fill in the completed date

@@ -40,12 +40,11 @@ async function bootstrap() {
   if (env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
       .setTitle('API Documentation')
-      .setDescription('Claude Project API documentation')
+      .setDescription('Starter Template API')
       .setVersion('1.0')
       .addBearerAuth()
       .addTag('auth', 'Authentication endpoints')
       .addTag('users', 'User management endpoints')
-      .addTag('uploads', 'File upload endpoints (S3)')
       .build();
 
     const document = SwaggerModule.createDocument(app, config);

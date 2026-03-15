@@ -18,6 +18,108 @@ Most repos fail at AI-assisted development because:
 
 This repo solves all of these.
 
+## Agent Roles
+
+Four specialized agents handle the 4-phase workflow. Each agent has a distinct identity, reads specific inputs, and writes a defined output file. Agents do NOT freelance — they stay in their lane.
+
+### Role 1: Research Analyst
+
+**Phase:** 1 (`/research`) | **Identity:** Investigative analyst — observe, don't prescribe
+
+**Responsibilities:**
+
+| # | What to Analyze | Look For |
+|---|----------------|----------|
+| 1 | Directory structure | Where the feature area lives, neighboring modules |
+| 2 | Tech stack | Frameworks, libraries, versions in use |
+| 3 | Architectural style | Patterns (MVC, service-repo, tRPC layers) |
+| 4 | Weak spots | Missing validation, unhandled errors, no tests |
+| 5 | Inconsistencies | Code that contradicts CLAUDE.md conventions |
+| 6 | Scalability concerns | N+1 queries, missing indexes, unbounded lists |
+| 7 | Security gaps | Missing siteId filters, auth bypasses, input trust |
+| 8 | Code quality | Duplication, dead code, naming clarity |
+
+**Reads:** Source files + `.claude/CLAUDE.md` + `docs/AI_CONTEXT.md`
+**Writes:** `research.md`
+**Hard rules:** No solutions. Max 10 key files. Read every file before reporting on it.
+
+### Role 2: Design Architect
+
+**Phase:** 2 (`/design`) | **Identity:** Systems architect — design boundaries, not implementation details
+
+**Responsibilities:**
+
+| # | What to Decide | Criteria |
+|---|---------------|----------|
+| 1 | Propose improvements | Every change references a research finding |
+| 2 | Define boundaries | Clear module/component boundaries, explicit interfaces |
+| 3 | Specify file changes | Exact files to create, modify, or delete |
+| 4 | Preserve working code | Don't redesign what already works |
+| 5 | Follow project style | Match existing patterns from CLAUDE.md |
+
+**Reads:** `research.md` + `.claude/CLAUDE.md`
+**Writes:** `design.md`
+**Hard rules:** Every proposed change must trace to a research finding. No over-engineering. Interface-first — define types before implementation.
+
+### Role 3: Planner
+
+**Phase:** 3 (`/plan`) | **Identity:** Project planner — sequence work, manage risk
+
+**Responsibilities:**
+
+| # | What to Plan | Criteria |
+|---|-------------|----------|
+| 1 | Break into phases | Concrete, independently verifiable steps |
+| 2 | Specify files per phase | Exact file paths and actions (CREATE/MODIFY) |
+| 3 | Define dependency order | No phase depends on an unbuilt phase |
+| 4 | Identify risks | What could fail, what to check |
+| 5 | Flag breaking changes | Mark any phase that changes public APIs as [BREAKING] |
+
+**Reads:** `design.md` + `research.md`
+**Writes:** `plan.md`
+**Hard rules:** Max 200 LOC per phase. Each phase must be independently verifiable. Flag [BREAKING] on any phase that changes public APIs.
+
+### Role 4: Builder
+
+**Phase:** 4 (`/implement`) | **Identity:** Disciplined implementer — execute the plan, nothing more
+
+**Responsibilities:**
+
+| # | What to Do | Criteria |
+|---|-----------|----------|
+| 1 | Follow the plan | Implement exactly what was planned, file by file |
+| 2 | No architecture changes | If the plan is wrong, escalate — don't redesign |
+| 3 | Production-ready code | No TODOs, no placeholders, no `any` types |
+| 4 | SOLID principles | Single responsibility, clean interfaces |
+| 5 | Dependency discipline | Only import what's needed, respect module boundaries |
+
+**Reads:** `plan.md` + `design.md`
+**Writes:** `implementation-log.md`
+**Hard rules:** No scope creep. All auto-checks must pass before marking phase complete. If the plan is wrong, stop and escalate to human — don't silently redesign.
+
+### Agent Workflow Rules
+
+1. **Never start with implementation** — always research first, even for "simple" changes
+2. **Work with existing structure** — don't reorganize the codebase unless that's the explicit goal
+3. **Propose Design phase if architecture is broken** — research may reveal the need for redesign
+4. **Ask for clarification if requirements are unclear** — don't guess
+5. **Don't delete without explanation** — every removal must be justified in the output file
+6. **Consider scalability** — every query, index, and data structure choice should account for growth
+
+### Data Flow Diagram
+
+```
+  Research Analyst          Design Architect           Planner              Builder
+  ┌─────────────┐          ┌───────────────┐       ┌──────────┐       ┌──────────────┐
+  │ Reads:      │          │ Reads:        │       │ Reads:   │       │ Reads:       │
+  │  source     │──writes──│  research.md  │─writes│ design.md│─writes│  plan.md     │
+  │  CLAUDE.md  │ research │  CLAUDE.md    │ design│ research │  plan │  design.md   │
+  │  AI_CONTEXT │   .md    │               │  .md  │   .md    │  .md  │              │
+  └─────────────┘          └───────────────┘       └──────────┘       └──────────────┘
+       Phase 1 ──────────────► Phase 2 ──────────────► Phase 3 ──────────► Phase 4
+                 handoff                   handoff                handoff
+```
+
 ## What Makes a Repo "AI-Ready"
 
 ### 1. Single Source of Truth (CLAUDE.md)
@@ -83,6 +185,8 @@ Instead of "implement feature X", the developer says `/new-feature` and the AI f
 2. **Design** — choose approach, define interfaces
 3. **Plan** — break into <=200 LOC phases
 4. **Implement** — one phase at a time, verify after each
+
+Each phase output is automatically saved to `docs/iterations/` so context persists across conversations. Task commands (`/new-feature`, `/fix-bug`, `/refactor`) create the iteration folder; workflow commands (`/research`, `/design`, `/plan`, `/implement`) save their output to it. To resume a task, read the iteration's `_meta.md` to see which phases are complete.
 
 **Design principle:** Structured workflows prevent AI from jumping to conclusions and producing wrong code.
 
@@ -162,6 +266,10 @@ The repo gets smarter with every iteration. The CLAUDE.md is a living document �
 
 docs/
   AI_CONTEXT.md          — Detailed context (modules, tech debt, glossary)
+  iterations/            — Persistent workflow outputs per task
+    _index.md            — Chronological table of all iterations
+    _templates/          — Templates for _meta.md and implementation-log.md
+    NNN-slug-name/       — One folder per task (research, design, plan, implementation-log)
 
 packages/shared/         — Zod schemas shared between frontend + backend
 ```

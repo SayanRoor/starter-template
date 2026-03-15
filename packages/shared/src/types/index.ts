@@ -14,44 +14,7 @@ export const RoleSchema = z.enum([
 ]);
 export type Role = z.infer<typeof RoleSchema>;
 
-export const PostStatusSchema = z.enum([
-  'DRAFT',
-  'PENDING_REVIEW',
-  'PUBLISHED',
-  'SCHEDULED',
-  'ARCHIVED',
-  'TRASH',
-]);
-export type PostStatus = z.infer<typeof PostStatusSchema>;
-
-export const PostTypeSchema = z.enum([
-  'POST',
-  'PAGE',
-  'PRODUCT',
-  'EVENT',
-  'NEWS',
-  'PORTFOLIO',
-  'CUSTOM',
-]);
-export type PostType = z.infer<typeof PostTypeSchema>;
-
-export const CommentStatusSchema = z.enum(['PENDING', 'APPROVED', 'SPAM', 'TRASH']);
-export type CommentStatus = z.infer<typeof CommentStatusSchema>;
-
-export const TaxonomyTypeSchema = z.enum(['CATEGORY', 'TAG', 'CUSTOM']);
-export type TaxonomyType = z.infer<typeof TaxonomyTypeSchema>;
-
-export const MediaTypeSchema = z.enum(['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER']);
-export type MediaType = z.infer<typeof MediaTypeSchema>;
-
-export const ProviderSchema = z.enum([
-  'EMAIL',
-  'GOOGLE',
-  'GITHUB',
-  'APPLE',
-  'FACEBOOK',
-  'TWITTER',
-]);
+export const ProviderSchema = z.enum(['EMAIL', 'GOOGLE', 'GITHUB', 'APPLE', 'FACEBOOK', 'TWITTER']);
 export type Provider = z.infer<typeof ProviderSchema>;
 
 export const TokenTypeSchema = z.enum([
@@ -124,102 +87,6 @@ export const SignInSchema = z.object({
 
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 export type SignInInput = z.infer<typeof SignInSchema>;
-
-// ============================================
-// Media — matches Prisma Media model (replaces old UploadSchema)
-// ============================================
-
-export const MediaSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  filename: z.string(),
-  filepath: z.string(),
-  url: z.string().url(),
-  mimetype: z.string(),
-  type: MediaTypeSchema,
-  size: z.number().int().nonnegative(),
-  width: z.number().int().nullable(),
-  height: z.number().int().nullable(),
-  alt: z.string().nullable(),
-  caption: z.string().nullable(),
-  description: z.string().nullable(),
-  authorId: z.string(),
-  siteId: z.string(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export type Media = z.infer<typeof MediaSchema>;
-
-// ============================================
-// Post — matches Prisma Post model
-// ============================================
-
-export const PostSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  slug: z.string(),
-  content: z.string().nullable(),
-  excerpt: z.string().nullable(),
-  status: PostStatusSchema,
-  type: PostTypeSchema,
-  featuredImage: z.string().nullable(),
-  authorId: z.string(),
-  siteId: z.string(),
-  parentId: z.string().nullable(),
-  menuOrder: z.number().int(),
-  commentStatus: z.boolean(),
-  commentCount: z.number().int(),
-  viewCount: z.number().int(),
-  publishedAt: z.date().nullable(),
-  scheduledAt: z.date().nullable(),
-  seoTitle: z.string().nullable(),
-  seoDescription: z.string().nullable(),
-  seoKeywords: z.string().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export type Post = z.infer<typeof PostSchema>;
-
-// ============================================
-// Taxonomy — matches Prisma Taxonomy model
-// ============================================
-
-export const TaxonomySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  slug: z.string(),
-  type: TaxonomyTypeSchema,
-  description: z.string().nullable(),
-  parentId: z.string().nullable(),
-  siteId: z.string(),
-  sortOrder: z.number().int(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export type Taxonomy = z.infer<typeof TaxonomySchema>;
-
-// ============================================
-// Comment — matches Prisma Comment model
-// ============================================
-
-export const CommentSchema = z.object({
-  id: z.string(),
-  content: z.string(),
-  authorName: z.string().nullable(),
-  authorEmail: z.string().nullable(),
-  status: CommentStatusSchema,
-  userId: z.string().nullable(),
-  postId: z.string(),
-  siteId: z.string(),
-  parentId: z.string().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-});
-
-export type Comment = z.infer<typeof CommentSchema>;
 
 // ============================================
 // Site — matches Prisma Site model

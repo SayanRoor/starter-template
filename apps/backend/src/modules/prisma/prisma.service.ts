@@ -1,21 +1,13 @@
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 const SOFT_DELETE_MODELS = new Set([
-  'Post',
-  'Comment',
-  'Media',
-  'Taxonomy',
   'Site',
   'User',
+  // Add your soft-deletable models here
 ]);
 
-const FILTERED_ACTIONS = new Set([
-  'findFirst',
-  'findMany',
-  'count',
-  'findFirstOrThrow',
-]);
+const FILTERED_ACTIONS = new Set(['findFirst', 'findMany', 'count', 'findFirstOrThrow']);
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
@@ -56,10 +48,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     this.logger.log('Database disconnected');
   }
 
-  async softDelete(
-    model: 'Post' | 'Comment' | 'Media' | 'Taxonomy' | 'Site' | 'User',
-    id: string,
-  ) {
+  async softDelete(model: 'Site' | 'User', id: string) {
     const key = model.charAt(0).toLowerCase() + model.slice(1);
     const delegate = (this as Record<string, unknown>)[key] as
       | { update: (args: Record<string, unknown>) => Promise<unknown> }

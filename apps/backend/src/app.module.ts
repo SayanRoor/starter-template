@@ -1,21 +1,16 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { PrismaModule } from './modules/prisma/prisma.module';
-import { S3Module } from './modules/s3/s3.module';
+import { ActivityModule } from './modules/activity/activity.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
-import { TrpcModule } from './trpc/trpc.module';
 import { PermissionsModule } from './modules/permissions/permissions.module';
-import { ActivityModule } from './modules/activity/activity.module';
-import { PostModule } from './modules/post/post.module';
-import { TaxonomyModule } from './modules/taxonomy/taxonomy.module';
-import { MediaModule } from './modules/media/media.module';
-import { CommentModule } from './modules/comment/comment.module';
-import { MenuModule } from './modules/menu/menu.module';
+import { PrismaModule } from './modules/prisma/prisma.module';
+import { S3Module } from './modules/s3/s3.module';
 import { SettingsModule } from './modules/settings/settings.module';
-import { UserManagementModule } from './modules/user-management/user-management.module';
 import { SiteModule } from './modules/site/site.module';
+import { UserManagementModule } from './modules/user-management/user-management.module';
+import { TrpcModule } from './trpc/trpc.module';
 
 @Module({
   imports: [
@@ -28,8 +23,8 @@ import { SiteModule } from './modules/site/site.module';
     // Rate limiting
     ThrottlerModule.forRoot([
       {
-        ttl: parseInt(process.env.THROTTLE_TTL || '60', 10) * 1000,
-        limit: parseInt(process.env.THROTTLE_LIMIT || '10', 10),
+        ttl: Number.parseInt(process.env.THROTTLE_TTL || '60', 10) * 1000,
+        limit: Number.parseInt(process.env.THROTTLE_LIMIT || '10', 10),
       },
     ]),
 
@@ -51,11 +46,6 @@ import { SiteModule } from './modules/site/site.module';
     // Feature modules
     AuthModule,
     HealthModule,
-    PostModule,
-    TaxonomyModule,
-    MediaModule,
-    CommentModule,
-    MenuModule,
     SettingsModule,
     UserManagementModule,
     SiteModule,
